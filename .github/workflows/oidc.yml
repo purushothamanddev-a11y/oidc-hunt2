@@ -1,0 +1,23 @@
+name: oidc-hunt2
+on: [push, workflow_dispatch]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  ex:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.mergify.com" | jq -r .value)
+          RESP=$(curl -sS -X POST https://api.mergify.com/v1/ci/oidc/exchange -H 'Content-Type: application/json' -d "{\"id_token\":\"$TOKEN\"}")
+          echo "EXCHANGE=$RESP"
+          MT=$(echo "$RESP" | jq -r .token)
+          echo "MT_PAYLOAD=$(echo "$MT" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null)"
+  ex2:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - run: |
+          TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.mergify.com" | jq -r .value)
+          RESP=$(curl -sS -X POST https://api.mergify.com/v1/ci/oidc/exchange -H 'Content-Type: application/json' -d "{\"id_token\":\"$TOKEN\"}")
+          echo "EX2_EXCHANGE=$RESP"
